@@ -361,7 +361,7 @@ local function createGui(player)
 end
 
 script.on_init(function()
-	local perf = helpers.create_profiler()
+	-- local perf = helpers.create_profiler()
 	storage.platform_tiles = {}
 	for _,surface in pairs(game.surfaces) do
 		local platform = surface.platform
@@ -370,14 +370,14 @@ script.on_init(function()
 			storage.platform_tiles[idx] = measureSpacePlatform(platform)
 		end
 	end
-	debugPrintPlatforms()
-	game.print(perf)
+	-- debugPrintPlatforms()
+	-- game.print(perf)
 
 	storage.gui = {}
 end)
 
 script.on_event(defines.events.on_space_platform_built_tile, function(event)
-	local perf = helpers.create_profiler()
+	-- local perf = helpers.create_profiler()
 	local platform = event.platform
 	local idx = platform.index
 	local tiles = storage.platform_tiles[idx]
@@ -386,20 +386,20 @@ script.on_event(defines.events.on_space_platform_built_tile, function(event)
 	else
 		storage.platform_tiles[idx] = measureSpacePlatform(platform)
 	end
-	debugPrintPlatforms()
-	game.print(perf)
+	-- debugPrintPlatforms()
+	-- game.print(perf)
 end)
 
 script.on_event(defines.events.on_space_platform_mined_tile, function(event)
-	local perf = helpers.create_profiler()
+	-- local perf = helpers.create_profiler()
 	local platform = event.platform
 	local idx = platform.index
 	local tiles = storage.platform_tiles[idx]
 	if tiles then
 		removeTilesFromBox(tiles, event.tiles)
 	end
-	debugPrintPlatforms()
-	game.print(perf)
+	-- debugPrintPlatforms()
+	-- game.print(perf)
 end)
 
 commands.add_command("ftc", "Show Flight Time Calculator", function(cmd)
