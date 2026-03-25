@@ -1,7 +1,11 @@
 ---------------------------------------------------------------------------------------------------
 Version: 1.2.0
   Bugfixes:
-    - Properly handle new platforms being created, or old ones deleted or destroyed.
+    - Properly handle new platforms being created, or old ones deleted or destroyed
+    - Fix minor rounding issue in fuel consumption
+    - Fix slider not always exactly matching the percentage value
+  Gui:
+    - Add display of fuel-per-second consumption
 ---------------------------------------------------------------------------------------------------
 Version: 1.1.1
   Debug:

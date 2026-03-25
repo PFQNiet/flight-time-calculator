@@ -359,7 +359,7 @@ local function createGui(player)
 	local throttle = platform.add{type="flow", direction="horizontal"}
 	throttle.style.vertical_align = "center"
 	throttle.add{type="label", caption="Throttle:"}
-	local throttle_slider = throttle.add{type="slider", minimum_value=0, maximum_value=1, value=1, discrete_values=false}
+	local throttle_slider = throttle.add{type="slider", minimum_value=0, maximum_value=1, value=1, value_step=0.01}
 	throttle_slider.style.horizontally_stretchable = true
 	local throttle_input = throttle.add{type="textfield", numeric=true, style="slider_value_textfield", text="100", lose_focus_on_confirm=true}
 	throttle.add{type="label", caption="%"}
@@ -479,7 +479,15 @@ script.on_event(defines.events.on_gui_click, function(event)
 			local _, consumption = evaluateThrustForFuel(thrusters, fuel_ratio)
 			for fuel,amount in pairs(consumption) do
 				if amount > 0 then
-					table.insert(result, {"", "\n- Consumed ", math.floor(arrival * amount + 1), " [img=fluid."..fuel.."] ", prototypes.fluid[fuel].localised_name})
+					table.insert(result, {"",
+						"\n- Consumed ",
+						math.floor(arrival * amount + 0.999),
+						" [img=fluid."..fuel.."] ",
+						prototypes.fluid[fuel].localised_name,
+						" (",
+						math.floor(60 * amount + 0.999),
+						"/s)"
+					})
 				end
 			end
 			gui.output.caption = result
@@ -575,5 +583,17 @@ script.on_event(defines.events.on_gui_value_changed, function(event)
 	if not gui then return end
 	if event.element == gui.throttle.slider then
 		gui.throttle.input.text = tostring(math.floor(gui.throttle.slider.slider_value * 100 + 0.5))
+	end
+end)
+
+script.on_configuration_changed(function(data)
+	local version = storage.version or 0
+	if version < 1 then
+		storage.version = 1
+		for _,gui in pairs(storage.gui) do
+			---@cast gui FlightGui
+			gui.throttle.slider.set_slider_value_step(0.01)
+			gui.throttle.slider.set_slider_discrete_values(true)
+		end
 	end
 end)
