@@ -241,6 +241,55 @@ end
 ---@field submit LuaGuiElement
 ---@field output LuaGuiElement
 
+---@param gui LuaGuiElement
+local function populateOriginSelector(gui)
+	gui.selected_index = 1
+	for i=#gui.items,2,-1 do
+		gui.remove_item(i)
+	end
+	local keys = {""}
+	for name,location in pairs(prototypes.space_location) do
+		if not location.hidden then
+			table.insert(keys, name)
+			gui.add_item{"","[img=space-location."..name.."] ",location.localised_name}
+		end
+	end
+	gui.tags = {keys=keys}
+end
+
+---@param gui LuaGuiElement
+---@param origin LuaSpaceLocationPrototype
+local function populateDestinationSelector(gui, origin)
+	gui.selected_index = 1
+	for i=#gui.items,2,-1 do
+		gui.remove_item(i)
+	end
+	local targets = getConnectionsForLocation(origin)
+	local keys = {""}
+	for name,location in pairs(targets) do
+		if not location.hidden then
+			table.insert(keys, name)
+			gui.add_item{"","[img=space-location."..name.."] ",location.localised_name}
+		end
+	end
+	gui.tags = {keys=keys}
+end
+
+---@param gui LuaGuiElement
+---@param force LuaForce
+local function populatePlatformSelector(gui, force)
+	gui.selected_index = 1
+	for i=#gui.items,2,-1 do
+		gui.remove_item(i)
+	end
+	local keys = {""}
+	for pid,plt in pairs(force.platforms) do
+		table.insert(keys, pid)
+		gui.add_item(plt.name)
+	end
+	gui.tags = {keys=keys}
+end
+
 ---@param player LuaPlayer
 ---@return FlightGui
 local function createGui(player)
@@ -266,15 +315,7 @@ local function createGui(player)
 
 	local flight_path = content.add{type="flow", direction="vertical"}
 	local origin_selection = flight_path.add{type="drop-down", items={"Origin..."}, selected_index=1}
-	origin_selection.style.horizontally_stretchable = true
-	local origin_keys = {""}
-	for name,location in pairs(prototypes.space_location) do
-		if not location.hidden then
-			table.insert(origin_keys, name)
-			origin_selection.add_item{"","[img=space-location."..name.."] ",location.localised_name}
-		end
-	end
-	origin_selection.tags = {keys=origin_keys}
+	populateOriginSelector(origin_selection)
 
 	local destination_selection = flight_path.add{type="drop-down", items={"Destination..."}, selected_index=1, enabled=false}
 	destination_selection.style.horizontally_stretchable = true
@@ -287,12 +328,7 @@ local function createGui(player)
 	local platform = content.add{type="flow", direction="vertical"}
 	local platform_selection = platform.add{type="drop-down", items={"Platform..."}, selected_index=1}
 	platform_selection.style.horizontally_stretchable = true
-	local platform_keys = {""}
-	for pid,plt in pairs(player.force.platforms) do
-		table.insert(platform_keys, pid)
-		platform_selection.add_item(plt.name)
-	end
-	platform_selection.tags = {keys=platform_keys}
+	populatePlatformSelector(platform_selection, player.force)
 
 	local platform_size = platform.add{type="flow", direction="horizontal"}
 	platform_size.style.vertical_align = "center"
@@ -406,6 +442,7 @@ commands.add_command("ftc", "Show Flight Time Calculator", function(cmd)
 	local player = game.players[cmd.player_index]
 	local gui = createGui(player)
 	player.opened = gui.window
+	populatePlatformSelector(gui.platform, player.force)
 	gui.window.visible = true
 	gui.window.force_auto_center()
 end)
@@ -475,15 +512,8 @@ script.on_event(defines.events.on_gui_selection_state_changed, function(event)
 		if gui.origin.selected_index == 1 then
 			gui.destination.enabled = false
 		else
-			local targets = getConnectionsForLocation(prototypes.space_location[gui.origin.tags.keys[gui.origin.selected_index]])
-			local destination_keys = {""}
-			for name,location in pairs(targets) do
-				if not location.hidden then
-					table.insert(destination_keys, name)
-					gui.destination.add_item{"","[img=space-location."..name.."] ",location.localised_name}
-				end
-			end
-			gui.destination.tags = {keys=destination_keys}
+			local origin = prototypes.space_location[gui.origin.tags.keys[gui.origin.selected_index]]
+			populateDestinationSelector(gui.destination, origin)
 			gui.destination.enabled = true
 		end
 	elseif event.element == gui.destination then
@@ -505,6 +535,10 @@ script.on_event(defines.events.on_gui_selection_state_changed, function(event)
 	elseif event.element == gui.platform then
 		if gui.platform.selected_index > 1 then
 			local platform = player.force.platforms[gui.platform.tags.keys[gui.platform.selected_index]]
+			if not platform then
+				populatePlatformSelector(gui.platform, player.force)
+				return
+			end
 			local size = getPlatformDimensions(platform)
 			gui.width.text = tostring(size.width)
 			gui.height.text = tostring(size.height)
